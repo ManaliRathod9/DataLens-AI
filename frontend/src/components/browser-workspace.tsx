@@ -4,8 +4,26 @@ import { Download, Search, ShieldCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import { saveBlob, Variable } from "@/lib/api";
 import { useWorkspace } from "@/lib/store";
+import { VariableTable } from "./variable-table";
 
 type Result = { filename: string; rows: number; columns: number; profiles: Variable[]; fingerprint?: string };
+
+function fuzzyIncludes(value: string, query: string) {
+  const words = value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every((term) => words.some((word) => {
+    if (word.includes(term) || term.includes(word)) return true;
+    const distance = Array.from({ length: word.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= term.length; i += 1) {
+      let previous = distance[0]; distance[0] = i;
+      for (let j = 1; j <= word.length; j += 1) {
+        const current = distance[j];
+        distance[j] = term[i - 1] === word[j - 1] ? previous : 1 + Math.min(previous, distance[j - 1], current);
+        previous = current;
+      }
+    }
+    return distance[word.length] <= Math.max(1, Math.floor(term.length / 5));
+  }));
+}
 
 const DB_NAME = "datalens-private-workspace";
 const DB_STORE = "metadata";
@@ -47,7 +65,7 @@ async function fingerprint(file: File) {
 }
 
 export function BrowserWorkspace() {
-  const setBrowserMaster = useWorkspace((state) => state.setBrowserMaster);
+  const { setBrowserMaster, selected } = useWorkspace();
   const [result, setResult] = useState<Result | null>(null);
   const [query, setQuery] = useState("");
   const [progress, setProgress] = useState(0);
@@ -55,15 +73,27 @@ export function BrowserWorkspace() {
   const [consent, setConsent] = useState(false);
   const [persisted, setPersisted] = useState<Result | null>(null);
   const [comparison, setComparison] = useState<Result | null>(null);
+  const [availability, setAvailability] = useState("all");
+  const [category, setCategory] = useState("");
+  const [wave, setWave] = useState("");
+  const [grouped, setGrouped] = useState(false);
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
   useEffect(() => { loadMetadata().then(setPersisted).catch(() => undefined); }, []);
   const visible = useMemo(() => {
     if (!result) return [];
     const normalized = query.trim().toLowerCase();
-    return result.profiles.filter((profile) => !normalized || `${profile.name} ${profile.category} ${profile.wave || ""}`.toLowerCase().includes(normalized)).slice(0, 200);
-  }, [query, result]);
+    return result.profiles
+      .filter((profile) => !normalized || fuzzyIncludes(`${profile.name} ${profile.category} ${profile.wave || ""} ${profile.respondent || ""}`, normalized))
+      .filter((profile) => !category || profile.category === category)
+      .filter((profile) => !wave || profile.wave === wave)
+      .filter((profile) => availability === "all" || (availability === "with_data" && profile.non_missing > 0) || (availability === "empty" && profile.empty))
+      .sort((a, b) => a.position - b.position)
+      .slice(0, 200);
+  }, [availability, category, query, result, wave]);
   const categories = useMemo(() => [...new Set(result?.profiles.map((profile) => profile.category) || [])], [result]);
+  const waves = useMemo(() => [...new Set(result?.profiles.map((profile) => profile.wave).filter(Boolean) || [])] as string[], [result]);
+  const groups = useMemo(() => visible.reduce<Record<string, Variable[]>>((acc, profile) => { (acc[profile.category] ||= []).push(profile); return acc; }, {}), [visible]);
   async function select(file: File, isComparison = false) {
     setMessage(""); setProgress(1); if (!isComparison) setResult(null); worker.current?.terminate();
     const next = new Worker(new URL("../lib/csv-worker.ts", import.meta.url), { type: "module" });
@@ -114,7 +144,14 @@ export function BrowserWorkspace() {
       <label>Compare another CSV locally<input type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) select(file, true); }} /></label>
       {comparison && <p role="status">Comparison: {comparison.profiles.filter((profile) => result.profiles.some((masterProfile) => masterProfile.name === profile.name)).length.toLocaleString()} variable names present in the private master, {comparison.profiles.filter((profile) => !result.profiles.some((masterProfile) => masterProfile.name === profile.name)).length.toLocaleString()} not present. Both files were processed locally.</p>}
       <div className="search-box"><Search size={18} /><input aria-label="Search private variables" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search private variables" /></div>
-      <div className="table-scroll"><table><thead><tr><th>Variable</th><th>Category</th><th>Wave</th><th>Available</th><th>Missing</th><th>Missing %</th></tr></thead><tbody>{visible.map((p) => <tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.wave || "—"}</td><td>{p.non_missing.toLocaleString()}</td><td>{p.missing.toLocaleString()}</td><td>{p.missing_percent}%</td></tr>)}</tbody></table></div>
+      <div className="button-row">
+        <label>Availability<select value={availability} onChange={(event) => setAvailability(event.target.value)}><option value="all">All variables</option><option value="with_data">With data</option><option value="empty">All NA</option></select></label>
+        <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label>Assessment age<select value={wave} onChange={(event) => setWave(event.target.value)}><option value="">All ages</option>{waves.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <Button variant="outline" onClick={() => setGrouped((value) => !value)}>{grouped ? "Table view" : "Grouped view"}</Button>
+      </div>
+      <p role="status">Showing {visible.length.toLocaleString()} indexed variables · {selected.length.toLocaleString()} selected</p>
+      {grouped ? Object.entries(groups).map(([name, profiles]) => <section className="card" key={name}><h3>{name} · {profiles.length.toLocaleString()}</h3><VariableTable variables={profiles} /></section>) : <VariableTable variables={visible} />}
     </>}
   </section>;
 }

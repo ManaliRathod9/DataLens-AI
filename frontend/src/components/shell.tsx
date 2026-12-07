@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { api, Dataset, Variable, number, download } from "@/lib/api";
+import { api, Dataset, Variable, number, download, saveBlob } from "@/lib/api";
 import { useWorkspace } from "@/lib/store";
 import { Button } from "./ui/button";
 const nav = [
@@ -362,14 +362,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 function Inspector() {
-  const { inspected, inspect, toggle, selected } = useWorkspace();
+  const { inspected, inspect, toggle, selected, browserMaster } = useWorkspace();
   const client = useQueryClient();
   const [correctionError, setCorrectionError] = useState("");
   const [showValues, setShowValues] = useState(false);
   const { data: p, error } = useQuery({
     queryKey: ["variable", inspected, showValues],
-    queryFn: () =>
-      api<Variable>(`/variables/${inspected}?include_values=${showValues}`),
+    queryFn: () => {
+      if (browserMaster) {
+        const found = browserMaster.profiles.find((profile) => profile.id === inspected);
+        if (!found) throw new Error("Variable is no longer available in the active browser dataset.");
+        const related = browserMaster.profiles
+          .filter((profile) => profile.id !== found.id && (profile.category === found.category || profile.family === found.family || profile.respondent === found.respondent))
+          .slice(0, 30)
+          .map((profile) => ({ ...profile, explanation: profile.category === found.category ? "Shared inferred category." : "Shared inferred naming or respondent pattern." }));
+        return Promise.resolve({ ...found, related, missing_rules: ["", "NA", "N/A", "NULL"] });
+      }
+      return api<Variable>(`/variables/${inspected}?include_values=${showValues}`);
+    },
     enabled: !!inspected,
   });
   return (
@@ -428,6 +438,11 @@ function Inspector() {
                   variant="outline"
                   onClick={async () => {
                     try {
+                      if (browserMaster) {
+                        const row = ["Variable", "Category", "Wave", "Total", "Available", "Missing", "Missing %"].join(",") + "\n" + [p.name, p.category, p.wave || "", p.total, p.non_missing, p.missing, p.missing_percent].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",");
+                        saveBlob(new Blob([row], { type: "text/csv" }), "variable-report.csv");
+                        return;
+                      }
                       await download(
                         {
                           dataset_id: p.dataset_id,
@@ -487,8 +502,10 @@ function Inspector() {
                   "Source file": p.source_file,
                   Worksheet: p.sheet || "Not applicable",
                   Category: p.category,
+                  Subcategory: (p as Variable & { subcategory?: string }).subcategory || "Not identified",
                   "Category source": p.category_source,
                   "Wave (inferred)": p.wave || "Not detected",
+                  "Assessment age": (p as Variable & { assessment_age?: string }).assessment_age || p.wave || "Not detected",
                   "Respondent (inferred)": p.respondent || "Not detected",
                 }).map(([k, v]) => (
                   <div key={k}>

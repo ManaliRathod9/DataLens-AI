@@ -2,6 +2,10 @@
 
 TDS-only runtime correction December 7, 2026. Synthetic data is no longer loaded or exposed by the application runtime. The browser-selected authorized dataset is stored in the shared Zustand master state and drives the global header and overview. Synthetic fixtures remain only in test/demo fixture locations and historical validation notes.
 
+Functionality audit December 7, 2026. Restored the existing variable table and inspector for browser profiles, clickable inferred related variables, browser metadata export, category/wave/availability filters, grouped profiles, fuzzy search, and shared sidebar/overview master state. The complete feature-by-feature status is recorded in `docs/FUNCTIONALITY_AUDIT.md`. Advanced Excel, codebook, heatmap, participant-aware, and raw-record workflows remain backend-dependent or partial in browser-only mode.
+
+Regression audit follow-up December 7, 2026. Playwright web-server ports are configurable through `DATALENS_TEST_BACKEND_PORT` and `DATALENS_TEST_FRONTEND_PORT`. The current sandbox denied binding to loopback ports before browser tests could start. Backend tests and production checks remain passing.
+
 Validated December 1, 2026. This update modifies the existing project; no second application was created. No real TDS dataset was found or profiled. All automated validation used isolated synthetic data.
 
 Pre-publication audit December 7, 2026. Git-eligible files were reviewed for research records, participant information, credentials, local paths, and generated artifacts. No such content was found in eligible source, configuration, documentation, fixtures, or screenshots. Local database files, uploads, processed data, generated exports, caches, environments, dependencies, logs, and temporary artifacts are ignored. The three `SYNTHETIC_*` fixtures match the repository generator and contain invented sample data. Do not publish files that bypass `.gitignore`, especially any real `data/master` source or later uploads.
