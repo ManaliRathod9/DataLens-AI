@@ -35,9 +35,18 @@ from .services.search import expand_names, search
 
 MAX_UPLOAD = int(os.getenv("DATALENS_MAX_UPLOAD_MB", "100")) * 1024**2
 ORIGINS = os.getenv("DATALENS_ORIGINS", "http://127.0.0.1:3000,http://localhost:3000").split(",")
+MODE = os.getenv("DATALENS_MODE", "local").lower()
 executor = ThreadPoolExecutor(max_workers=2)
 slots = threading.BoundedSemaphore(4)
 write_lock = threading.RLock()
+
+
+def ensure_demo_master():
+    if MODE != "demo" or store.get("master-config"):
+        return
+    sample = Path(__file__).resolve().parents[2] / "data" / "samples" / "SYNTHETIC_research_demo.csv"
+    if sample.is_file():
+        configure_source(sample)
 
 
 @asynccontextmanager
@@ -49,6 +58,7 @@ async def lifespan(app):
                 d["id"],
                 {**d, "status": "failed", "error": "Processing was interrupted. Retry ingestion."},
             )
+    ensure_demo_master()
     master_state()
     yield
 
@@ -60,7 +70,10 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "X-DataLens-Token"],
 )
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver", "backend"])
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["localhost", "127.0.0.1", "testserver", "backend", "*.vercel.app"],
+)
 
 
 @app.middleware("http")
@@ -180,6 +193,8 @@ def process(id):
 
 
 async def save_upload(file, allowed=ALLOWED):
+    if MODE == "demo":
+        raise HTTPException(403, "Public Demo Mode uses the verified synthetic master and does not accept uploads.")
     name = (file.filename or "upload").replace("\\", "/").split("/")[-1]
     suffix = Path(name).suffix.lower()
     if suffix not in allowed:
@@ -210,7 +225,7 @@ async def save_upload(file, allowed=ALLOWED):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "local-only", "ai_provider": "none"}
+    return {"status": "ok", "mode": MODE, "synthetic": MODE == "demo", "ai_provider": "none"}
 
 
 @app.get("/api/settings")

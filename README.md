@@ -54,6 +54,25 @@ Docker binds the web app and API to `127.0.0.1` and persists local data in `./da
 
 Upload `data/samples/SYNTHETIC_research_demo.csv` or the multi-sheet workbook through **My Datasets**. Every identifier and value is invented. Duplicate headers, missing tokens, legitimate zeroes, ambiguous numeric suffixes, repeated waves, and an optional synthetic codebook are included deliberately.
 
+## Vercel deployment
+
+This repository uses Vercel Services with one project and one domain. The root [`vercel.json`](vercel.json) builds `frontend/` as the Next.js service and `backend/` as the FastAPI service. `/api/*` is routed directly to FastAPI and every other path is routed to Next.js, so production requests do not use `localhost:8000`.
+
+Import the repository into Vercel with the **Root Directory** left at the repository root. Do not create separate Vercel projects for the two directories. Add these environment variables for **Production**, **Preview**, and **Development** as appropriate:
+
+```text
+DATALENS_MODE=demo
+DATALENS_DATA_DIR=/tmp/datalens-demo
+DATALENS_MAX_UPLOAD_MB=10
+DATALENS_ORIGINS=https://YOUR_PROJECT.vercel.app
+```
+
+Public Demo Mode automatically indexes `data/samples/SYNTHETIC_research_demo.csv`, reports `synthetic: true` from `/health`, and rejects uploads. It never reads `data/master/TDS_wide.csv` or accepts research records. The `/tmp` data directory is ephemeral to a serverless instance, so demo changes are not durable. Leave `DATALENS_BACKEND_URL` unset in Vercel because the top-level Services rewrite sends `/api/*` directly to FastAPI. The frontend proxy uses `http://127.0.0.1:8000` only for local development.
+
+Local Research Mode remains the default in `.env.example`. It preserves the existing SQLite, upload, processing, and authorized `data/master/TDS_wide.csv` workflow. It is not suitable for public multi-user hosting because Vercel serverless storage is ephemeral. Persistent research deployment requires an approved external database and object-storage design, followed by a separate security review.
+
+After importing, verify `https://YOUR_PROJECT.vercel.app/health` returns status `ok` and `synthetic: true`, then open the site and confirm the Home page shows the synthetic master. Vercel Services is currently documented as beta. Deployment success must be confirmed from the Vercel deployment and runtime logs.
+
 ## Validation
 
 ```bash

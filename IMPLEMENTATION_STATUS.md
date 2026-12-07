@@ -4,6 +4,8 @@ Validated December 1, 2026. This update modifies the existing project; no second
 
 Pre-publication audit December 7, 2026. Git-eligible files were reviewed for research records, participant information, credentials, local paths, and generated artifacts. No such content was found in eligible source, configuration, documentation, fixtures, or screenshots. Local database files, uploads, processed data, generated exports, caches, environments, dependencies, logs, and temporary artifacts are ignored. The three `SYNTHETIC_*` fixtures match the repository generator and contain invented sample data. Do not publish files that bypass `.gitignore`, especially any real `data/master` source or later uploads.
 
+Vercel Services configuration added December 7, 2026. The root `vercel.json` routes `/api/*` to the FastAPI service and all other paths to Next.js under one deployment. `DATALENS_MODE=demo` uses the verified synthetic CSV from `/tmp` and rejects uploads. Local Research Mode retains SQLite and authorized local master processing. Vercel deployment itself has not been performed in this workspace.
+
 ## Implemented correction
 
 - Persistent master role in local SQLite, separate from the active advanced-tool dataset and comparison uploads.

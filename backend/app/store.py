@@ -7,7 +7,9 @@ from pathlib import Path
 from sqlalchemy import JSON, Column, String, create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-ROOT = Path(os.getenv("DATALENS_DATA_DIR", str(Path(__file__).resolve().parents[2] / "data"))).resolve()
+MODE = os.getenv("DATALENS_MODE", "local").lower()
+default_root = "/tmp/datalens-demo" if MODE == "demo" else str(Path(__file__).resolve().parents[2] / "data")
+ROOT = Path(os.getenv("DATALENS_DATA_DIR", default_root)).resolve()
 ROOT.mkdir(parents=True, exist_ok=True)
 for folder in ("uploads", "processed", "exports"):
     (ROOT / folder).mkdir(exist_ok=True, mode=0o700)
