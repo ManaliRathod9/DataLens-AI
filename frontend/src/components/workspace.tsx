@@ -97,6 +97,12 @@ export function Workspace({ section }: { section: string }) {
   const { datasetId } = useWorkspace();
   const [upload, setUpload] = useState(false);
   const title = titles[section];
+  const { data: health } = useQuery({
+    queryKey: ["health"],
+    queryFn: () => fetch("/health").then((response) => response.json().catch(() => ({}))),
+    staleTime: 60_000,
+  });
+  const publicDemo = health?.mode === "demo";
   return (
     <>
       <div className="page-heading">
@@ -104,7 +110,7 @@ export function Workspace({ section }: { section: string }) {
           <h1>{title[0]}</h1>
           <p>{title[1]}</p>
         </div>
-        {section === "datasets" && (
+        {section === "datasets" && !publicDemo && (
           <Button onClick={() => setUpload(true)}>
             <Plus size={17} /> Upload dataset
           </Button>
@@ -113,7 +119,7 @@ export function Workspace({ section }: { section: string }) {
       {section === "home" ? (
         <MasterHome />
       ) : section === "datasets" ? (
-        <Datasets onUpload={() => setUpload(true)} />
+        publicDemo ? <div className="card form-card"><h2>Public Demo Mode</h2><p>Uploads are disabled. Use the Private Browser Workspace on Home to analyze an authorized CSV without sending records to the server.</p></div> : <Datasets onUpload={() => setUpload(true)} />
       ) : section === "settings" ? (
         <ResearchTools section={section} />
       ) : !datasetId ? (
@@ -139,7 +145,7 @@ export function Workspace({ section }: { section: string }) {
           section={section === "dataset-compare" ? "compare" : section}
         />
       )}
-      <UploadDialog open={upload} close={() => setUpload(false)} />
+      {!publicDemo && <UploadDialog open={upload} close={() => setUpload(false)} />}
     </>
   );
 }

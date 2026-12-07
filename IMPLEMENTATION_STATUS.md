@@ -6,6 +6,8 @@ Pre-publication audit December 7, 2026. Git-eligible files were reviewed for res
 
 Vercel Services configuration added December 7, 2026. The root `vercel.json` routes `/api/*` to the FastAPI service and all other paths to Next.js under one deployment. `DATALENS_MODE=demo` uses the verified synthetic CSV from `/tmp` and rejects uploads. Local Research Mode retains SQLite and authorized local master processing. Vercel deployment itself has not been performed in this workspace.
 
+Browser privacy path added December 7, 2026. Private Browser Workspace parses local CSV files in a Web Worker with chunked decoding, preserves duplicate headers and zero values, profiles availability/missingness/categories/waves, supports local search and profile export, and does not call the backend. Public Demo Mode now hides server upload controls. Demo master initialization processes synchronously so it cannot remain queued after a serverless request ends. Excel, SPSS, Parquet, multi-file comparison, and full browser parity with every advanced research tool remain server-backed or unavailable in the browser.
+
 ## Implemented correction
 
 - Persistent master role in local SQLite, separate from the active advanced-tool dataset and comparison uploads.

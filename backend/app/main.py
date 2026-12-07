@@ -883,7 +883,10 @@ def queue_master(d, config, signature):
         raise HTTPException(429, "Processing queue is full. Try again shortly.")
     store.put("config", "master-config", {**config, "signature": signature})
     store.put("dataset", d["id"], {**d, "status": "queued", "progress": 0})
-    executor.submit(process, d["id"])
+    if MODE == "demo":
+        process(d["id"])
+    else:
+        executor.submit(process, d["id"])
 
 
 def configure_source(path):

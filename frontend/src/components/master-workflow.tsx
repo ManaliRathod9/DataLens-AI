@@ -23,6 +23,7 @@ import {
 import { useWorkspace } from "@/lib/store";
 import { Button } from "./ui/button";
 import { VariableTable } from "./variable-table";
+import { BrowserWorkspace } from "./browser-workspace";
 
 type Master = {
   status: string;
@@ -40,8 +41,19 @@ async function uploadFile(file: File, sheet = "") {
     method: "POST",
     body: form,
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message || "Upload failed");
+  const text = await response.text();
+  let data: { error?: { message?: string }; detail?: string } = {};
+  try { data = JSON.parse(text); } catch { /* Vercel can return plain text or HTML for request-limit errors. */ }
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      403: "Uploads are disabled in Public Demo Mode. Use Private Browser Workspace.",
+      413: "This file exceeded the deployment request limit. Use Private Browser Workspace.",
+      500: "The server failed while handling the upload.",
+      503: "The upload service is temporarily unavailable. Please retry shortly.",
+    };
+    throw new Error(data.error?.message || data.detail || messages[response.status] || `Upload failed (${response.status}).`);
+  }
+  if (!data || typeof data !== "object") throw new Error("The upload service returned an invalid response.");
   return data as Dataset;
 }
 export function MasterHome() {
@@ -54,6 +66,15 @@ export function MasterHome() {
     queryFn: () => api<Master>("/master"),
     refetchInterval: 2000,
   });
+  const { data: health } = useQuery({
+    queryKey: ["health"],
+    queryFn: () => fetch("/health").then(async (response) => {
+      const text = await response.text();
+      try { return JSON.parse(text) as { mode?: string }; } catch { return {}; }
+    }),
+    staleTime: 60_000,
+  });
+  const publicDemo = health?.mode === "demo";
   const { data: sum } = useQuery({
     queryKey: ["master-summary", master?.dataset?.id, master?.last_indexed],
     queryFn: () => api<Dataset>(`/datasets/${master!.dataset!.id}/summary`),
@@ -125,6 +146,7 @@ export function MasterHome() {
           </div>
         )}
       </section>
+      <BrowserWorkspace />
       <section className="card form-card master-overview">
         <h2>
           <Database size={18} /> Master dataset overview
@@ -177,30 +199,17 @@ export function MasterHome() {
             Select your authorized master CSV. It stays local and is remembered
             across restarts.
           </p>
-          <label>
-            Select master CSV
-            <input
-              type="file"
-              accept=".csv"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (
-                  master?.dataset &&
-                  !confirm(
-                    "Replace the current reference master with this file?",
-                  )
-                )
-                  return;
-                try {
-                  const d = await uploadFile(file);
-                  setPending(d.id);
-                } catch (e) {
-                  setMessage((e as Error).message);
-                }
-              }}
-            />
-          </label>
+          {!publicDemo && <label>
+            Upload a copy to the local FastAPI service
+            <input type="file" accept=".csv" onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (master?.dataset && !confirm("Replace the current reference master with this file?")) return;
+              try { const d = await uploadFile(file); setPending(d.id); }
+              catch (e) { setMessage((e as Error).message); }
+            }} />
+          </label>}
+          {publicDemo && <p>Public Demo Mode keeps the verified synthetic master. Use Private Browser Workspace above for an authorized file. Raw records never leave this browser.</p>}
           {job && (
             <p role="status">
               {job.filename}: {job.status} · {job.progress}% {job.error}
@@ -398,6 +407,12 @@ export function UploadCompare() {
     queryKey: ["master"],
     queryFn: () => api<Master>("/master"),
   });
+  const { data: health } = useQuery({
+    queryKey: ["health"],
+    queryFn: () => fetch("/health").then((response) => response.json().catch(() => ({}))),
+    staleTime: 60_000,
+  });
+  const publicDemo = health?.mode === "demo";
   const { data: job } = useQuery({
     queryKey: ["comparison-job", id],
     queryFn: async () => {
@@ -455,11 +470,8 @@ export function UploadCompare() {
     <>
       <section className="card form-card">
         <h2>Master dataset: {master?.dataset?.filename || "TDS_wide.csv"}</h2>
-        <p>
-          Upload another file to check its variables. Your master stays
-          unchanged.
-        </p>
-        <label
+        <p>{publicDemo ? "Public Demo Mode keeps raw files out of the server. Use Private Browser Workspace on Home for local analysis." : "Upload another file to check its variables. Your master stays unchanged."}</p>
+        {!publicDemo && <label
           className="drop-zone"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
@@ -489,7 +501,7 @@ export function UploadCompare() {
               }
             }}
           />
-        </label>
+        </label>}
         {file && (
           <div className="split">
             <span>
