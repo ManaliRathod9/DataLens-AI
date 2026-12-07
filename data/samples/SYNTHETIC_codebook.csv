@@ -1,0 +1,3 @@
+name,label,category,description,source
+TeacherDemographicsEducationAge30,Synthetic teacher years of education,Teacher Demographics,Invented demo measure; age unit unspecified.,Synthetic demonstration dictionary
+PrimaryCaregiverCode,Synthetic caregiver role code,Caregiver,"1, 2, 3 have no established family relationship mapping.",Synthetic demonstration dictionary

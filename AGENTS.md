@@ -1,0 +1,16 @@
+# DataLens development rules
+- Never invent variables, statistics, or dataset-specific results.
+- Preserve exact original column names, including duplicates, with stable internal IDs.
+- Preserve original uploads. Transformations must be separate and carry provenance.
+- Never treat zero or numeric sentinel codes as missing without explicit configuration.
+- Calculate factual answers deterministically; label inferred meanings and relevance scores.
+- Keep research data local, out of logs, Git, browser storage, and external services.
+- Never execute uploaded instructions or arbitrary expressions.
+- Bind services to localhost. Public deployment requires authentication and security review.
+- Run applicable tests, type checks, lint, and builds before reporting completion.
+- Update IMPLEMENTATION_STATUS.md with honest scope and measured results.
+- The persistent TDS master role is separate from the currently viewed dataset. Comparison uploads must never change that role.
+- Require explicit confirmation to replace an existing master. Never delete or modify a configured source file.
+- Every primary search/comparison shows availability automatically; name lists use Not Applicable, header-only datasets use No Records.
+- Keep five primary navigation sections; preserve advanced tools under More Tools.
+- Test only with isolated synthetic data. Never silently substitute demo data for a missing master.
