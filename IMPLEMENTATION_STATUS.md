@@ -1,5 +1,7 @@
 # Implementation status
 
+TDS-only runtime correction December 7, 2026. Synthetic data is no longer loaded or exposed by the application runtime. The browser-selected authorized dataset is stored in the shared Zustand master state and drives the global header and overview. Synthetic fixtures remain only in test/demo fixture locations and historical validation notes.
+
 Validated December 1, 2026. This update modifies the existing project; no second application was created. No real TDS dataset was found or profiled. All automated validation used isolated synthetic data.
 
 Pre-publication audit December 7, 2026. Git-eligible files were reviewed for research records, participant information, credentials, local paths, and generated artifacts. No such content was found in eligible source, configuration, documentation, fixtures, or screenshots. Local database files, uploads, processed data, generated exports, caches, environments, dependencies, logs, and temporary artifacts are ignored. The three `SYNTHETIC_*` fixtures match the repository generator and contain invented sample data. Do not publish files that bypass `.gitignore`, especially any real `data/master` source or later uploads.

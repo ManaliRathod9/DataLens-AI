@@ -62,7 +62,7 @@ const nav = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname(),
     router = useRouter();
-  const { datasetId, setDataset, collapsed, collapse, selected, select } =
+  const { datasetId, browserMaster, setDataset, collapsed, collapse, selected, select } =
     useWorkspace();
   const [dark, setDark] = useState(false),
     [global, setGlobal] = useState(""),
@@ -87,16 +87,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
     "/reports",
   ].includes(path);
   useEffect(() => {
-    if (
+    if (!browserMaster &&
       primary &&
       master?.status === "ready" &&
       master.dataset &&
       datasetId !== master.dataset.id
     )
       setDataset(master.dataset.id);
-    if (primary && master && master.status !== "ready" && datasetId)
+    if (!browserMaster && primary && master && master.status !== "ready" && datasetId)
       setDataset("");
-  }, [master, datasetId, setDataset, primary]);
+  }, [master, browserMaster, datasetId, setDataset, primary]);
+  const activeMaster = browserMaster || (master?.dataset ? { ...master.dataset, filename: master.dataset.filename, rows: master.dataset.rows, columns: master.dataset.columns, status: master.status } : null);
   const current =
     nav.flatMap((g) => [...g.items]).find((i) => i[0] === path)?.[1] ||
     "Workspace";
@@ -158,12 +159,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </nav>
       <div className="master-mini">
         <span>Master dataset</span>
-        <strong>{master?.dataset?.filename || "TDS_wide.csv"}</strong>
-        <small>{master?.status || "Checking…"}</small>
-        {master?.status === "ready" && (
+        <strong>{activeMaster?.filename || "No master dataset selected."}</strong>
+        <small>{browserMaster ? "ready · Private Browser Workspace" : master?.status || "No master dataset selected."}</small>
+        {activeMaster && (browserMaster || master?.status === "ready") && (
           <small>
-            {number(master.dataset?.rows)} records ·{" "}
-            {number(master.dataset?.columns)} variables
+            {number(activeMaster.rows)} records · {number(activeMaster.columns)} variables
           </small>
         )}
         <details>

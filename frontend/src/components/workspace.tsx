@@ -30,6 +30,7 @@ import { Button } from "./ui/button";
 import { VariableTable } from "./variable-table";
 import { MasterHome, UploadCompare, CategoryBrowser } from "./master-workflow";
 import { ResearchTools } from "./research-tools";
+import { BrowserWorkspace } from "./browser-workspace";
 
 const titles: Record<string, [string, string]> = {
   home: [
@@ -94,15 +95,9 @@ const titles: Record<string, [string, string]> = {
   ],
 };
 export function Workspace({ section }: { section: string }) {
-  const { datasetId } = useWorkspace();
+  const { datasetId, browserMaster } = useWorkspace();
   const [upload, setUpload] = useState(false);
   const title = titles[section];
-  const { data: health } = useQuery({
-    queryKey: ["health"],
-    queryFn: () => fetch("/health").then((response) => response.json().catch(() => ({}))),
-    staleTime: 60_000,
-  });
-  const publicDemo = health?.mode === "demo";
   return (
     <>
       <div className="page-heading">
@@ -110,7 +105,7 @@ export function Workspace({ section }: { section: string }) {
           <h1>{title[0]}</h1>
           <p>{title[1]}</p>
         </div>
-        {section === "datasets" && !publicDemo && (
+        {section === "datasets" && (
           <Button onClick={() => setUpload(true)}>
             <Plus size={17} /> Upload dataset
           </Button>
@@ -119,9 +114,11 @@ export function Workspace({ section }: { section: string }) {
       {section === "home" ? (
         <MasterHome />
       ) : section === "datasets" ? (
-        publicDemo ? <div className="card form-card"><h2>Public Demo Mode</h2><p>Uploads are disabled. Use the Private Browser Workspace on Home to analyze an authorized CSV without sending records to the server.</p></div> : <Datasets onUpload={() => setUpload(true)} />
+        <Datasets onUpload={() => setUpload(true)} />
       ) : section === "settings" ? (
         <ResearchTools section={section} />
+      ) : browserMaster && section !== "home" && section !== "settings" ? (
+        <div className="card form-card"><h2>Private Browser Workspace</h2><p>This page is using the active browser-selected TDS dataset. The browser workspace provides local profiles, search, comparison, and export without sending records to the server.</p><BrowserWorkspace /></div>
       ) : !datasetId ? (
         <div className="card form-card">
           <h2>Set up TDS to begin</h2>
@@ -145,7 +142,7 @@ export function Workspace({ section }: { section: string }) {
           section={section === "dataset-compare" ? "compare" : section}
         />
       )}
-      {!publicDemo && <UploadDialog open={upload} close={() => setUpload(false)} />}
+      <UploadDialog open={upload} close={() => setUpload(false)} />
     </>
   );
 }

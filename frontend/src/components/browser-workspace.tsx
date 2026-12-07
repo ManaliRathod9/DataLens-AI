@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Search, ShieldCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import { saveBlob, Variable } from "@/lib/api";
+import { useWorkspace } from "@/lib/store";
 
 type Result = { filename: string; rows: number; columns: number; profiles: Variable[]; fingerprint?: string };
 
@@ -46,6 +47,7 @@ async function fingerprint(file: File) {
 }
 
 export function BrowserWorkspace() {
+  const setBrowserMaster = useWorkspace((state) => state.setBrowserMaster);
   const [result, setResult] = useState<Result | null>(null);
   const [query, setQuery] = useState("");
   const [progress, setProgress] = useState(0);
@@ -75,6 +77,7 @@ export function BrowserWorkspace() {
         else {
           const complete = parsed ? { ...parsed, fingerprint: await fingerprint(file) } : null;
           setResult(complete);
+          if (complete) setBrowserMaster({ id: "browser", filename: complete.filename, fingerprint: complete.fingerprint, rows: complete.rows, columns: complete.columns, profiles: complete.profiles, readyAt: new Date().toISOString(), location: "browser", persistence: consent ? "indexeddb" : "session" });
           if (complete && consent) saveMetadata(complete).then(() => setPersisted(complete)).catch(() => setMessage("The browser could not save metadata. The dataset remains available for this session."));
         }
         next.terminate();
@@ -83,8 +86,8 @@ export function BrowserWorkspace() {
     };
     next.postMessage({ file });
   }
-  function restore() { if (persisted) { setResult(persisted); setMessage("Restored metadata from this browser. Raw records were never stored."); } }
-  async function removeStored() { await clearMetadata(); setPersisted(null); setResult(null); setMessage("Stored browser metadata was removed."); }
+  function restore() { if (persisted) { setResult(persisted); setBrowserMaster({ id: "browser", filename: persisted.filename, fingerprint: persisted.fingerprint, rows: persisted.rows, columns: persisted.columns, profiles: persisted.profiles, readyAt: new Date().toISOString(), location: "browser", persistence: "indexeddb" }); setMessage("Restored metadata from this browser. Raw records were never stored."); } }
+  async function removeStored() { await clearMetadata(); setPersisted(null); setResult(null); setBrowserMaster(null); setMessage("Stored browser metadata was removed."); }
   function exportProfiles() {
     if (!result) return;
     const header = ["Variable", "Category", "Wave", "Rows", "Available", "Missing", "Missing %"].join(",");

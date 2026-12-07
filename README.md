@@ -24,7 +24,7 @@ DataLens AI is an intelligent research data discovery platform that simplifies d
 
 ## Data Privacy
 
-Confidential research datasets remain local. The public demo uses synthetic data only.
+Confidential research datasets remain local. The deployed browser workspace is intended for authorized TDS research files and does not transmit selected CSV contents.
 
 ## Research Workspace
 

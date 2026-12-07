@@ -108,7 +108,7 @@ export async function api<T>(
     let error: { error?: { message?: string }; detail?: string } = {};
     try { error = JSON.parse(text); } catch { /* Vercel may return an HTML/plain-text error body. */ }
     const statusMessage: Record<number, string> = {
-      403: "This action is unavailable in Public Demo Mode.",
+      403: "This action is not authorized.",
       413: "The selected file is larger than the deployment request limit. Use Private Browser Workspace.",
       500: "The DataLens service failed while handling this request.",
       503: "The DataLens service is temporarily unavailable. Please retry shortly.",

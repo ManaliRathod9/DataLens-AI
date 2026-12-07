@@ -35,18 +35,9 @@ from .services.search import expand_names, search
 
 MAX_UPLOAD = int(os.getenv("DATALENS_MAX_UPLOAD_MB", "100")) * 1024**2
 ORIGINS = os.getenv("DATALENS_ORIGINS", "http://127.0.0.1:3000,http://localhost:3000").split(",")
-MODE = os.getenv("DATALENS_MODE", "local").lower()
 executor = ThreadPoolExecutor(max_workers=2)
 slots = threading.BoundedSemaphore(4)
 write_lock = threading.RLock()
-
-
-def ensure_demo_master():
-    if MODE != "demo" or store.get("master-config"):
-        return
-    sample = Path(__file__).resolve().parent.parent / "data" / "samples" / "SYNTHETIC_research_demo.csv"
-    if sample.is_file():
-        configure_source(sample)
 
 
 @asynccontextmanager
@@ -58,7 +49,6 @@ async def lifespan(app):
                 d["id"],
                 {**d, "status": "failed", "error": "Processing was interrupted. Retry ingestion."},
             )
-    ensure_demo_master()
     master_state()
     yield
 
@@ -193,8 +183,6 @@ def process(id):
 
 
 async def save_upload(file, allowed=ALLOWED):
-    if MODE == "demo":
-        raise HTTPException(403, "Public Demo Mode uses the verified synthetic master and does not accept uploads.")
     name = (file.filename or "upload").replace("\\", "/").split("/")[-1]
     suffix = Path(name).suffix.lower()
     if suffix not in allowed:
@@ -225,7 +213,7 @@ async def save_upload(file, allowed=ALLOWED):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": MODE, "synthetic": MODE == "demo", "ai_provider": "none"}
+    return {"status": "ok", "mode": "local", "ai_provider": "none"}
 
 
 @app.get("/api/settings")
@@ -883,10 +871,7 @@ def queue_master(d, config, signature):
         raise HTTPException(429, "Processing queue is full. Try again shortly.")
     store.put("config", "master-config", {**config, "signature": signature})
     store.put("dataset", d["id"], {**d, "status": "queued", "progress": 0})
-    if MODE == "demo":
-        process(d["id"])
-    else:
-        executor.submit(process, d["id"])
+    executor.submit(process, d["id"])
 
 
 def configure_source(path):
