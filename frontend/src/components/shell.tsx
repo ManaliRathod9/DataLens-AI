@@ -183,7 +183,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </>
   );
   return (
-    <Dialog.Root open={drawer} onOpenChange={setDrawer}>
+    <>
+      <Dialog.Root open={drawer} onOpenChange={setDrawer}>
       <div
         className={`${dark ? "dark " : ""}app ${collapsed ? "collapsed" : ""}`}
       >
@@ -356,9 +357,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
-        <Inspector />
       </div>
-    </Dialog.Root>
+      </Dialog.Root>
+      <Inspector />
+    </>
   );
 }
 function Inspector() {

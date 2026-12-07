@@ -77,9 +77,18 @@ export function BrowserWorkspace() {
   const [category, setCategory] = useState("");
   const [wave, setWave] = useState("");
   const [grouped, setGrouped] = useState(false);
+  const [replace, setReplace] = useState(false);
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
-  useEffect(() => { loadMetadata().then(setPersisted).catch(() => undefined); }, []);
+  useEffect(() => {
+    loadMetadata().then((saved) => {
+      setPersisted(saved);
+      if (saved) {
+        setResult(saved);
+        setBrowserMaster({ id: "browser", filename: saved.filename, fingerprint: saved.fingerprint, rows: saved.rows, columns: saved.columns, profiles: saved.profiles, readyAt: new Date().toISOString(), location: "browser", persistence: "indexeddb" });
+      }
+    }).catch(() => undefined);
+  }, [setBrowserMaster]);
   const visible = useMemo(() => {
     if (!result) return [];
     const normalized = query.trim().toLowerCase();
@@ -129,7 +138,7 @@ export function BrowserWorkspace() {
     <p>Select an authorized CSV locally. Raw records stay in this browser and are never sent to DataLens, Vercel, analytics, or AI services.</p>
     <p><strong>Research Workspace</strong> is device-specific browser storage and is not an institutionally approved secure database.</p>
     <label><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> I explicitly consent to saving metadata in IndexedDB on this device. Raw records will not be saved.</label>
-    <label>Select TDS_wide.csv locally<input type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) select(file); }} /></label>
+    {!result || replace ? <label>Select TDS_wide.csv locally<input data-testid="master-file-input" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setReplace(false); select(file); } }} /></label> : <div className="button-row"><span className="badge complete">Master dataset ready · {result.filename}</span><Button variant="outline" onClick={() => setReplace(true)}>Replace Dataset</Button><Button variant="ghost" onClick={removeStored}>Remove Dataset</Button></div>}
     {persisted && <div className="button-row"><Button variant="outline" onClick={restore}>Restore saved metadata</Button><Button variant="ghost" onClick={removeStored}>Remove saved dataset</Button></div>}
     {progress > 0 && progress < 100 && <p role="status">Reading locally… {progress}%</p>}
     {message && <p role="alert">{message}</p>}

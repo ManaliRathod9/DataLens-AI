@@ -117,7 +117,7 @@ export function Workspace({ section }: { section: string }) {
         <Datasets onUpload={() => setUpload(true)} />
       ) : section === "settings" ? (
         <ResearchTools section={section} />
-      ) : browserMaster && section !== "home" && section !== "settings" ? (
+      ) : browserMaster && section === "search" ? (
         <div className="card form-card"><h2>Private Browser Workspace</h2><p>This page is using the active browser-selected TDS dataset. The browser workspace provides local profiles, search, comparison, and export without sending records to the server.</p><BrowserWorkspace /></div>
       ) : !datasetId ? (
         <div className="card form-card">
