@@ -44,7 +44,7 @@ write_lock = threading.RLock()
 def ensure_demo_master():
     if MODE != "demo" or store.get("master-config"):
         return
-    sample = Path(__file__).resolve().parents[2] / "data" / "samples" / "SYNTHETIC_research_demo.csv"
+    sample = Path(__file__).resolve().parent.parent / "data" / "samples" / "SYNTHETIC_research_demo.csv"
     if sample.is_file():
         configure_source(sample)
 
